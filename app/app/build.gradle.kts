@@ -197,6 +197,9 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.icons.lucide.android)
     implementation(libs.okhttp)
+    // Lyrics translation in this personal build. Not free software, so it cannot go upstream or to F-Droid.
+    implementation(libs.mlkit.translate)
+    implementation(libs.mlkit.language.id)
     implementation(libs.kotlinx.serialization.json)
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)

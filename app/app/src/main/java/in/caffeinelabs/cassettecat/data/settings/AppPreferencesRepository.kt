@@ -115,6 +115,7 @@ private val KEEP_PLAYING_WHEN_CLOSED = booleanPreferencesKey("keep_playing_when_
 private val KEEP_SCREEN_ON_LYRICS = booleanPreferencesKey("keep_screen_on_lyrics")
 private val LYRICS_FONT_SIZE = stringPreferencesKey("lyrics_font_size")
 private val LOCAL_LRC_PRIORITY = booleanPreferencesKey("local_lrc_priority")
+private val TRANSLATE_LYRICS = booleanPreferencesKey("translate_lyrics")
 private val LYRICS_FOR_SEARCH = booleanPreferencesKey("lyrics_for_search")
 private val LYRICS_FOR_SEARCH_ON_MOBILE_DATA = booleanPreferencesKey("lyrics_for_search_on_mobile_data")
 private val STREAM_QUALITY_WIFI_KBPS = intPreferencesKey("stream_quality_wifi_kbps")
@@ -304,6 +305,7 @@ data class AppPreferences(
     val keepScreenOnLyrics: Boolean = false,
     val lyricsFontSize: LyricsFontSize = LyricsFontSize.MEDIUM,
     val localLrcPriority: Boolean = true,
+    val translateLyrics: Boolean = false,
     val lyricsForSearch: Boolean = false,
     val lyricsForSearchOnMobileData: Boolean = false,
     val streamQualityWifiKbps: Int = 0,
@@ -448,6 +450,7 @@ class AppPreferencesRepository(private val context: Context) {
                 LyricsFontSize.MEDIUM
             },
             localLrcPriority = prefs[LOCAL_LRC_PRIORITY] ?: true,
+            translateLyrics = prefs[TRANSLATE_LYRICS] ?: false,
             lyricsForSearch = prefs[LYRICS_FOR_SEARCH] ?: false,
             lyricsForSearchOnMobileData = prefs[LYRICS_FOR_SEARCH_ON_MOBILE_DATA] ?: false,
             streamQualityWifiKbps = prefs[STREAM_QUALITY_WIFI_KBPS] ?: 0,
@@ -814,6 +817,10 @@ class AppPreferencesRepository(private val context: Context) {
         context.appPreferencesDataStore.edit { it[LYRICS_FONT_SIZE] = size.name }
     }
 
+    suspend fun setTranslateLyrics(enabled: Boolean) {
+        context.appPreferencesDataStore.edit { it[TRANSLATE_LYRICS] = enabled }
+    }
+
     suspend fun setLocalLrcPriority(enabled: Boolean) {
         context.appPreferencesDataStore.edit { it[LOCAL_LRC_PRIORITY] = enabled }
     }
@@ -995,6 +1002,7 @@ class AppPreferencesRepository(private val context: Context) {
             keepScreenOnLyrics = current.keepScreenOnLyrics,
             lyricsFontSize = current.lyricsFontSize.name,
             localLrcPriority = current.localLrcPriority,
+            translateLyrics = current.translateLyrics,
             lyricsForSearch = current.lyricsForSearch,
             lyricsForSearchOnMobileData = current.lyricsForSearchOnMobileData,
             streamQualityWifiKbps = current.streamQualityWifiKbps,
@@ -1094,6 +1102,7 @@ class AppPreferencesRepository(private val context: Context) {
             prefs[KEEP_SCREEN_ON_LYRICS] = backup.keepScreenOnLyrics
             prefs[LYRICS_FONT_SIZE] = backup.lyricsFontSize
             prefs[LOCAL_LRC_PRIORITY] = backup.localLrcPriority
+            prefs[TRANSLATE_LYRICS] = backup.translateLyrics
             prefs[LYRICS_FOR_SEARCH] = backup.lyricsForSearch
             prefs[LYRICS_FOR_SEARCH_ON_MOBILE_DATA] = backup.lyricsForSearchOnMobileData
             prefs[STREAM_QUALITY_WIFI_KBPS] = backup.streamQualityWifiKbps

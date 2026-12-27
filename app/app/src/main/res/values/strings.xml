@@ -2328,4 +2328,9 @@
     <string name="credits_easter_egg_cat_description">CassetteCat</string>
     <string name="credits_easter_egg_footer">Made for audiophiles and tape deck people.</string>
     <string name="credits_easter_egg_close">Purr &amp; Close</string>
+    <string name="customization_translate_lyrics">Translate lyrics</string>
+    <string name="customization_translate_lyrics_description">Show your phone\'s language under each line. Downloads language models from Google</string>
+    <string name="lyrics_translating">Translating…</string>
+    <string name="lyrics_translation_failed">Couldn\'t translate. Check your connection</string>
+    <string name="lyrics_translated_by_google">Translated by Google</string>
 </resources>

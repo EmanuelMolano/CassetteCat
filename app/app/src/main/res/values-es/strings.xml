@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="customization_translate_lyrics">Traducir letras</string>
+    <string name="customization_translate_lyrics_description">Muestra la traducción bajo cada verso. Descarga modelos de idioma de Google</string>
+    <string name="lyrics_translating">Traduciendo…</string>
+    <string name="lyrics_translation_failed">No se pudo traducir. Revisa tu conexión</string>
+    <string name="lyrics_translated_by_google">Traducido por Google</string>
+</resources>

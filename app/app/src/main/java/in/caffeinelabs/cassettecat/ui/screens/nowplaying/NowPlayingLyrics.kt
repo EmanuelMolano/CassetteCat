@@ -49,6 +49,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -87,6 +88,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.R
 import `in`.caffeinelabs.cassettecat.R as AppR
 import `in`.caffeinelabs.cassettecat.data.playback.LyricLine
+import `in`.caffeinelabs.cassettecat.data.playback.LyricsTranslation
+import `in`.caffeinelabs.cassettecat.data.playback.LyricsTranslator
 import `in`.caffeinelabs.cassettecat.data.playback.adjustLyricsSync
 import `in`.caffeinelabs.cassettecat.data.settings.AppPreferences
 import `in`.caffeinelabs.cassettecat.data.settings.AppPreferencesRepository
@@ -195,6 +198,21 @@ internal fun LyricsView(
         held = target
         lyricsAlpha.animateTo(1f, tween(LYRICS_FADE_MS))
     }
+    val sourceLines = remember(shown.synced, shown.plain) {
+        shown.synced?.takeIf { it.isNotEmpty() }?.map { it.text } ?: shown.plain?.lines().orEmpty()
+    }
+    val translation by produceState<LyricsTranslation>(LyricsTranslation.None, preferences.translateLyrics, sourceLines) {
+        value = LyricsTranslation.None
+        if (preferences.translateLyrics && sourceLines.any { it.isNotBlank() }) {
+            value = LyricsTranslation.Working
+            value = LyricsTranslator.translate(sourceLines)
+        }
+    }
+    // Checked against the source so one song's translation never shows under another's lines.
+    val translated = (translation as? LyricsTranslation.Done)?.takeIf { it.source == sourceLines }?.lines
+    val translationCredit = if (translated != null) stringResource(AppR.string.lyrics_translated_by_google) else null
+    val credits = listOfNotNull(providerCredit, translationCredit).joinToString(" · ")
+
     Box(Modifier.graphicsLayer { alpha = lyricsAlpha.value }) {
         when {
             !shown.synced.isNullOrEmpty() -> {
@@ -501,22 +519,27 @@ internal fun LyricsView(
                                     .blur(lineBlur, BlurredEdgeTreatment.Unbounded)
                                     .padding(horizontal = 24.dp, vertical = 13.dp)
 
-                                if (isActive) {
-                                    ActiveLyricLine(
-                                        item = item,
-                                        positionMs = positionMs,
-                                        isPlaying = isPlaying,
-                                        lyricStyle = lyricStyle,
-                                        modifier = lineModifier
-                                    )
-                                } else {
-                                    Text(
-                                        text = line.text,
-                                        style = lyricStyle,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        textAlign = lyricsTextAlign,
-                                        modifier = lineModifier
-                                    )
+                                Column(modifier = lineModifier) {
+                                    if (isActive) {
+                                        ActiveLyricLine(
+                                            item = item,
+                                            positionMs = positionMs,
+                                            isPlaying = isPlaying,
+                                            lyricStyle = lyricStyle,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    } else {
+                                        Text(
+                                            text = line.text,
+                                            style = lyricStyle,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            textAlign = lyricsTextAlign,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
+                                    translated?.getOrNull(index)?.let {
+                                        TranslatedLine(it, lyricsFont, fontScale, lyricsTextAlign)
+                                    }
                                 }
                             }
                         }
@@ -528,7 +551,7 @@ internal fun LyricsView(
                                 .fillMaxWidth()
                                 .padding(start = 24.dp, end = 24.dp, top = 32.dp, bottom = 48.dp)
                         ) {
-                            LyricsCredits(artist, providerCredit, onSearchLyrics)
+                            LyricsCredits(artist, credits, onSearchLyrics)
                         }
                     }
                 }
@@ -546,17 +569,33 @@ internal fun LyricsView(
                         .clickable { onInteraction() }
                 ) {
                     Spacer(Modifier.height(48.dp))
-                    Text(
-                        text = shown.plain,
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            fontFamily = IbmPlexSansFontFamily,
-                            fontWeight = FontWeight.SemiBold
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.fillMaxWidth()
+                    val plainStyle = MaterialTheme.typography.headlineSmall.copy(
+                        fontFamily = IbmPlexSansFontFamily,
+                        fontWeight = FontWeight.SemiBold
                     )
+                    if (translated == null) {
+                        Text(
+                            text = shown.plain,
+                            style = plainStyle,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    } else {
+                        sourceLines.forEachIndexed { i, line ->
+                            Text(
+                                text = line,
+                                style = plainStyle,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            translated.getOrNull(i)?.let {
+                                TranslatedLine(it, IbmPlexSansFontFamily, 1f, TextAlign.Start)
+                                Spacer(Modifier.height(8.dp))
+                            }
+                        }
+                    }
                     Spacer(Modifier.height(36.dp))
-                    LyricsCredits(artist, providerCredit, onSearchLyrics)
+                    LyricsCredits(artist, credits, onSearchLyrics)
                     Spacer(Modifier.height(lyricBottomPadDp))
                 }
             }
@@ -588,7 +627,35 @@ internal fun LyricsView(
                 )
             }
         }
+        val status = when (translation) {
+            LyricsTranslation.Working -> AppR.string.lyrics_translating
+            LyricsTranslation.Failed -> AppR.string.lyrics_translation_failed
+            else -> null
+        }
+        if (status != null) {
+            Text(
+                text = stringResource(status),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp)
+            )
+        }
     }
+}
+
+@Composable
+private fun TranslatedLine(text: String, font: FontFamily, scale: Float, align: TextAlign) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium.copy(
+            fontFamily = font,
+            fontSize = (18 * scale).sp,
+            lineHeight = (24 * scale).sp
+        ),
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+        textAlign = align,
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+    )
 }
 
 private data class ShownLyrics(

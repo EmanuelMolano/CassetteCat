@@ -144,6 +144,10 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { appPreferencesRepository.setLyricsFontSize(size) }
     }
 
+    fun setTranslateLyrics(enabled: Boolean) {
+        viewModelScope.launch { appPreferencesRepository.setTranslateLyrics(enabled) }
+    }
+
     fun setLocalLrcPriority(enabled: Boolean) {
         viewModelScope.launch { appPreferencesRepository.setLocalLrcPriority(enabled) }
     }

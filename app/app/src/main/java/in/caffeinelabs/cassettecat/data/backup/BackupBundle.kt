@@ -169,6 +169,7 @@ data class BackupAppPreferences(
     val keepScreenOnLyrics: Boolean = false,
     val lyricsFontSize: String = "MEDIUM",
     val localLrcPriority: Boolean = true,
+    val translateLyrics: Boolean = false,
     val lyricsForSearch: Boolean = false,
     val lyricsForSearchOnMobileData: Boolean = false,
     val streamQualityWifiKbps: Int = 0,

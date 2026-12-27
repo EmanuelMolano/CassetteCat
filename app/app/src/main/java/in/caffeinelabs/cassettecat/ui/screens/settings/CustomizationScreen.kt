@@ -972,6 +972,14 @@ fun CustomizationLyricsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, 
             )
             SettingsDivider()
             ToggleRow(
+                title = stringResource(AppR.string.customization_translate_lyrics),
+                subtitle = stringResource(AppR.string.customization_translate_lyrics_description),
+                checked = prefs.translateLyrics,
+                onCheckedChange = viewModel::setTranslateLyrics,
+                iconRes = R.drawable.lucide_ic_languages,
+            )
+            SettingsDivider()
+            ToggleRow(
                 title = stringResource(AppR.string.customization_local_lrc),
                 subtitle = stringResource(AppR.string.customization_local_lrc_description),
                 checked = prefs.localLrcPriority,
