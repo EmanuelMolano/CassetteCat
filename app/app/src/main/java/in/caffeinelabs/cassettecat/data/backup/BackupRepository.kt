@@ -65,7 +65,10 @@ class BackupRepository(private val context: Context) {
         val named = bundle.localSongIds()
         val localSongs = localSongs().filter { it.id in named }
             .map { BackupSong(it.id, it.title, it.artist, it.album, it.durationMs) }
-        sharedJson.encodeToString(bundle.copy(installId = installId, localSongs = localSongs))
+        val saved = LyricsBackup(context).collect()
+        sharedJson.encodeToString(
+            bundle.copy(installId = installId, localSongs = localSongs, lyrics = saved.lyrics, lyricsTranslations = saved.translations)
+        )
     }
 
     private suspend fun currentData(): BackupBundle {
@@ -187,6 +190,8 @@ class BackupRepository(private val context: Context) {
                 },
                 downloadsGone = { left && leaving.keys.any { protocol -> downloaded.any { it.startsWith(protocol.name.lowercase() + ":") } } }
             )
+            // Only adds files, so it waits until the rest is in place and can't undo it.
+            runCatching { LyricsBackup(context).restore(bundle.lyrics, bundle.lyricsTranslations) }
             previous.serviceSettings.offlineBlackoutMode && !bundle.serviceSettings.offlineBlackoutMode
         }
 

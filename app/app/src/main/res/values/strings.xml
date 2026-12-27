@@ -241,7 +241,7 @@
     <string name="privacy_crash_log_help">Stored on this device only. Share it yourself if you want to report a bug.</string>
 
     <string name="backup_title">Backup &amp; Restore</string>
-    <string name="backup_description">Includes playlists, favorites, listening stats, folder filters, and settings. Listening records are also queued for Android backup when system backup is enabled. Server passwords aren’t included because they’re encrypted with a device-only key that can’t be exported, so you’ll need to re-enter them after a restore.</string>
+    <string name="backup_description">Includes playlists, favorites, listening stats, folder filters, settings, saved lyrics and their translations. Listening records are also queued for Android backup when system backup is enabled. Server passwords aren’t included because they’re encrypted with a device-only key that can’t be exported, so you’ll need to re-enter them after a restore.</string>
     <string name="backup_section">BACKUP</string>
     <string name="backup_create_title">Create Backup</string>
     <string name="backup_create_subtitle">Save your library data to a file</string>

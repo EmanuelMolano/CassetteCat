@@ -6,6 +6,7 @@ import `in`.caffeinelabs.cassettecat.data.library.PlaylistCoverType
 import `in`.caffeinelabs.cassettecat.data.library.SmartPlaylistCriteria
 import `in`.caffeinelabs.cassettecat.data.library.Song
 import `in`.caffeinelabs.cassettecat.data.library.songMatchKey
+import `in`.caffeinelabs.cassettecat.data.playback.CachedLyrics
 import `in`.caffeinelabs.cassettecat.data.playback.EqualizerLevels
 import `in`.caffeinelabs.cassettecat.data.settings.ServiceSettings
 import `in`.caffeinelabs.cassettecat.data.settings.ThemeAccent
@@ -37,7 +38,10 @@ data class BackupBundle(
     val streamingServers: Map<String, StreamingServerConfig>,
     val appPreferences: BackupAppPreferences? = null,
     val downloadRules: DownloadRules? = null,
-    val localSongs: List<BackupSong> = emptyList()
+    val localSongs: List<BackupSong> = emptyList(),
+    // Added to the saved file only, not to the copy that undoes a failed restore. Empty in older backups.
+    val lyrics: Map<String, CachedLyrics> = emptyMap(),
+    val lyricsTranslations: Map<String, List<String?>> = emptyMap()
 )
 
 @Serializable

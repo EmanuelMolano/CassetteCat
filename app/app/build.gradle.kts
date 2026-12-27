@@ -59,6 +59,15 @@ android {
     }
 
     signingConfigs {
+        // A fixed key for test builds, when given, so each one installs over the last.
+        getByName("debug") {
+            System.getenv("DEBUG_KEYSTORE_FILE")?.takeIf { it.isNotEmpty() }?.let {
+                storeFile = file(it)
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
         create("release") {
             // Load from keystore.properties file if it exists (local dev)
             val keystoreProps = Properties()
