@@ -979,7 +979,7 @@ fun CustomizationLyricsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, 
                 iconRes = R.drawable.lucide_ic_languages,
             )
             SettingsDivider()
-            DeepLKeyRow()
+            DeepSeekKeyRow()
             SettingsDivider()
             ToggleRow(
                 title = stringResource(AppR.string.customization_local_lrc),

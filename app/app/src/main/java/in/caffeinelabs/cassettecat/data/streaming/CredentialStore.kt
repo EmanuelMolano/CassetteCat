@@ -20,9 +20,9 @@ class CredentialStore(context: Context) {
     fun saveSubsonicAppKey(key: String) = save(KEY_SUBSONIC_APP_KEY, key, replacing = KEY_SUBSONIC_PASSWORD)
     fun getSubsonicAppKey(): String? = load(KEY_SUBSONIC_APP_KEY)
 
-    fun saveDeepLKey(key: String) = save(KEY_DEEPL, key)
-    fun getDeepLKey(): String? = load(KEY_DEEPL)
-    fun clearDeepLKey() = prefs.edit { remove(KEY_DEEPL) }
+    fun saveDeepSeekKey(key: String) = save(KEY_DEEPSEEK, key)
+    fun getDeepSeekKey(): String? = load(KEY_DEEPSEEK)
+    fun clearDeepSeekKey() = prefs.edit { remove(KEY_DEEPSEEK) }
 
     fun saveJellyfinAccessToken(token: String) = save(KEY_JELLYFIN_TOKEN, token)
     fun getJellyfinAccessToken(): String? = load(KEY_JELLYFIN_TOKEN)
@@ -97,6 +97,6 @@ class CredentialStore(context: Context) {
         const val KEY_SUBSONIC_APP_KEY = "subsonic_app_key"
         const val KEY_JELLYFIN_TOKEN = "jellyfin_access_token"
         const val KEY_LISTENBRAINZ_TOKEN = "listenbrainz_token"
-        const val KEY_DEEPL = "deepl_key"
+        const val KEY_DEEPSEEK = "deepseek_key"
     }
 }

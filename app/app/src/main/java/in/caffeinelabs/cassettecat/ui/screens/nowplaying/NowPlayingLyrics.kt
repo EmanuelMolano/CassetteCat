@@ -218,7 +218,7 @@ internal fun LyricsView(
     }
     // Checked against the source so one song's translation never shows under another's lines.
     val translated = (translation as? LyricsTranslation.Done)?.takeIf { it.source == sourceLines }?.lines
-    val translationCredit = if (translated != null) stringResource(AppR.string.lyrics_translated_by_deepl) else null
+    val translationCredit = if (translated != null) stringResource(AppR.string.lyrics_translated_by_deepseek) else null
     val credits = listOfNotNull(providerCredit, translationCredit).joinToString(" · ")
 
     Box(Modifier.graphicsLayer { alpha = lyricsAlpha.value }) {
@@ -639,7 +639,7 @@ internal fun LyricsView(
             LyricsTranslation.Working -> AppR.string.lyrics_translating
             LyricsTranslation.NoKey -> AppR.string.lyrics_translation_no_key
             LyricsTranslation.BadKey -> AppR.string.lyrics_translation_bad_key
-            LyricsTranslation.QuotaUsed -> AppR.string.lyrics_translation_quota
+            LyricsTranslation.NoBalance -> AppR.string.lyrics_translation_no_balance
             LyricsTranslation.Failed -> AppR.string.lyrics_translation_failed
             else -> null
         }

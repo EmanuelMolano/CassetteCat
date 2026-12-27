@@ -20,15 +20,15 @@ import `in`.caffeinelabs.cassettecat.ui.components.AppDialog
 
 // The key is encrypted on this phone and left out of backups.
 @Composable
-internal fun DeepLKeyRow() {
+internal fun DeepSeekKeyRow() {
     val context = LocalContext.current
     val store = remember { CredentialStore(context.applicationContext) }
-    var saved by remember { mutableStateOf(store.getDeepLKey() != null) }
+    var saved by remember { mutableStateOf(store.getDeepSeekKey() != null) }
     var asking by remember { mutableStateOf(false) }
     NavigationRow(
-        title = stringResource(AppR.string.customization_deepl_key),
+        title = stringResource(AppR.string.customization_deepseek_key),
         subtitle = stringResource(
-            if (saved) AppR.string.customization_deepl_key_saved else AppR.string.customization_deepl_key_missing
+            if (saved) AppR.string.customization_deepseek_key_saved else AppR.string.customization_deepseek_key_missing
         ),
         iconRes = R.drawable.lucide_ic_key,
         onClick = { asking = true }
@@ -36,17 +36,17 @@ internal fun DeepLKeyRow() {
     if (asking) {
         var text by remember { mutableStateOf("") }
         AppDialog(
-            title = stringResource(AppR.string.customization_deepl_key),
-            message = stringResource(AppR.string.customization_deepl_key_help),
+            title = stringResource(AppR.string.customization_deepseek_key),
+            message = stringResource(AppR.string.customization_deepseek_key_help),
             onDismiss = { asking = false },
-            confirmLabel = stringResource(AppR.string.customization_deepl_key_save),
+            confirmLabel = stringResource(AppR.string.customization_deepseek_key_save),
             confirmEnabled = text.isNotBlank(),
             onConfirm = {
-                store.saveDeepLKey(text.trim())
+                store.saveDeepSeekKey(text.trim())
                 saved = true
                 asking = false
             },
-            dismissLabel = stringResource(AppR.string.customization_deepl_key_cancel)
+            dismissLabel = stringResource(AppR.string.customization_deepseek_key_cancel)
         ) {
             OutlinedTextField(
                 value = text,
@@ -57,11 +57,11 @@ internal fun DeepLKeyRow() {
             )
             if (saved) {
                 TextButton(onClick = {
-                    store.clearDeepLKey()
+                    store.clearDeepSeekKey()
                     saved = false
                     asking = false
                 }) {
-                    Text(stringResource(AppR.string.customization_deepl_key_remove))
+                    Text(stringResource(AppR.string.customization_deepseek_key_remove))
                 }
             }
         }
