@@ -2329,8 +2329,18 @@
     <string name="credits_easter_egg_footer">Made for audiophiles and tape deck people.</string>
     <string name="credits_easter_egg_close">Purr &amp; Close</string>
     <string name="customization_translate_lyrics">Translate lyrics</string>
-    <string name="customization_translate_lyrics_description">Show your phone\'s language under each line. Downloads language models from Google</string>
     <string name="lyrics_translating">Translating…</string>
     <string name="lyrics_translation_failed">Couldn\'t translate. Check your connection</string>
-    <string name="lyrics_translated_by_google">Translated by Google</string>
+    <string name="customization_translate_lyrics_description">Show your phone\'s language under each line. Lyrics are sent to DeepL</string>
+    <string name="lyrics_translated_by_deepl">Translated by DeepL</string>
+    <string name="customization_deepl_key">DeepL key</string>
+    <string name="customization_deepl_key_saved">Saved on this phone</string>
+    <string name="customization_deepl_key_missing">Not added yet</string>
+    <string name="customization_deepl_key_help">Paste the API key from your DeepL account.</string>
+    <string name="customization_deepl_key_save">Save</string>
+    <string name="customization_deepl_key_cancel">Cancel</string>
+    <string name="customization_deepl_key_remove">Remove saved key</string>
+    <string name="lyrics_translation_no_key">Add your DeepL key in the lyrics settings</string>
+    <string name="lyrics_translation_bad_key">DeepL didn\'t accept your key</string>
+    <string name="lyrics_translation_quota">Your free DeepL characters are used up</string>
 </resources>

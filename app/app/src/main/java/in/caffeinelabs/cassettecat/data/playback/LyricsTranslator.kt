@@ -1,67 +1,74 @@
 package `in`.caffeinelabs.cassettecat.data.playback
 
-import com.google.android.gms.tasks.Task
-import com.google.mlkit.nl.languageid.LanguageIdentification
-import com.google.mlkit.nl.translate.TranslateLanguage
-import com.google.mlkit.nl.translate.Translation
-import com.google.mlkit.nl.translate.TranslatorOptions
+import android.content.Context
+import `in`.caffeinelabs.cassettecat.data.streaming.CredentialStore
+import `in`.caffeinelabs.cassettecat.data.streaming.sharedHttpClient
+import java.io.File
+import java.security.MessageDigest
 import java.util.Locale
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.nullable
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
 
 internal sealed interface LyricsTranslation {
     data object None : LyricsTranslation
     data object Working : LyricsTranslation
+    data object NoKey : LyricsTranslation
+    data object BadKey : LyricsTranslation
+    data object QuotaUsed : LyricsTranslation
     data object Failed : LyricsTranslation
     // lines matches source one to one; null where there is nothing to add.
     data class Done(val source: List<String>, val lines: List<String?>) : LyricsTranslation
 }
 
-// Translates on the phone. Only the language models are downloaded, once each, from Google.
-internal object LyricsTranslator {
-    suspend fun translate(source: List<String>): LyricsTranslation = try {
-        val identifier = LanguageIdentification.getClient()
-        val tag = try {
-            identifier.identifyLanguage(source.joinToString("\n")).await()
-        } finally {
-            identifier.close()
-        }
-        // Romanized lyrics (such as ja-Latn) would translate as nonsense.
-        val from = if (tag == "und" || tag.endsWith("-Latn")) null else TranslateLanguage.fromLanguageTag(tag)
-        val to = TranslateLanguage.fromLanguageTag(Locale.getDefault().language) ?: TranslateLanguage.SPANISH
-        if (from == null || from == to) LyricsTranslation.None else translate(source, from, to)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        LyricsTranslation.Failed
+// Each song is sent to DeepL once; after that its translation is read from the phone.
+internal class LyricsTranslator(context: Context) {
+    private val credentials = CredentialStore(context)
+    // Left out of Android's cloud backup.
+    private val folder = File(context.noBackupFilesDir, "translations")
+    private val serializer = ListSerializer(String.serializer().nullable)
+
+    suspend fun cached(source: List<String>): LyricsTranslation? = withContext(Dispatchers.IO) {
+        runCatching { Json.decodeFromString(serializer, file(source, target()).readText()) }
+            .getOrNull()
+            ?.takeIf { it.size == source.size }
+            ?.let { result(source, it) }
     }
 
-    private suspend fun translate(source: List<String>, from: String, to: String): LyricsTranslation {
-        val options = TranslatorOptions.Builder().setSourceLanguage(from).setTargetLanguage(to).build()
-        val translator = Translation.getClient(options)
-        return try {
-            translator.downloadModelIfNeeded().await()
-            // Choruses repeat, so each distinct line is translated once.
-            val cache = HashMap<String, String>()
-            val lines = source.map { line ->
-                if (line.isBlank()) {
-                    null
-                } else {
-                    cache.getOrPut(line) { translator.translate(line).await() }
-                        .takeUnless { it.equals(line, ignoreCase = true) }
-                }
+    suspend fun translate(source: List<String>): LyricsTranslation = withContext(Dispatchers.IO) {
+        val key = credentials.getDeepLKey() ?: return@withContext LyricsTranslation.NoKey
+        val target = target()
+        try {
+            val lines = DeepLClient(sharedHttpClient, key).translate(source, target)
+            runCatching {
+                folder.mkdirs()
+                file(source, target).writeText(Json.encodeToString(serializer, lines))
             }
-            LyricsTranslation.Done(source, lines)
-        } finally {
-            translator.close()
+            result(source, lines)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: DeepLException) {
+            when (e.code) {
+                403 -> LyricsTranslation.BadKey
+                456 -> LyricsTranslation.QuotaUsed
+                else -> LyricsTranslation.Failed
+            }
+        } catch (e: Exception) {
+            LyricsTranslation.Failed
         }
     }
 
-    private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { continuation ->
-        addOnSuccessListener { continuation.resume(it) }
-        addOnFailureListener { continuation.resumeWithException(it) }
-        addOnCanceledListener { continuation.cancel() }
+    private fun result(source: List<String>, lines: List<String?>): LyricsTranslation =
+        if (lines.all { it == null }) LyricsTranslation.None else LyricsTranslation.Done(source, lines)
+
+    private fun target() = deeplTarget(Locale.getDefault())
+
+    private fun file(source: List<String>, target: String): File {
+        val bytes = MessageDigest.getInstance("SHA-256").digest((target + "\n" + source.joinToString("\n")).toByteArray())
+        return File(folder, bytes.joinToString("") { "%02x".format(it) })
     }
 }

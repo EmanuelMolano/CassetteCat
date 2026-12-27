@@ -32,3 +32,7 @@ jobs:
           name: CassetteCat-traductor
           path: app/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      # After the upload, so the APK is there even if a test needs attention.
+      - name: Pruebas
+        working-directory: ./app
+        run: ./gradlew testDebugUnitTest --stacktrace

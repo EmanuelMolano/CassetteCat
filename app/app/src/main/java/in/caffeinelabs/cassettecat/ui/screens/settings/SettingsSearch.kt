@@ -98,6 +98,7 @@ private val settingsEntries = listOfNotNull(
     SettingsEntry(AppR.string.customization_lyrics_active_style, customisation + AppR.string.customization_lyrics, CustomizationRoute.LYRICS),
     SettingsEntry(AppR.string.customization_keep_awake, customisation + AppR.string.customization_lyrics, CustomizationRoute.LYRICS),
     SettingsEntry(AppR.string.customization_translate_lyrics, customisation + AppR.string.customization_lyrics, CustomizationRoute.LYRICS),
+    SettingsEntry(AppR.string.customization_deepl_key, customisation + AppR.string.customization_lyrics, CustomizationRoute.LYRICS),
     SettingsEntry(AppR.string.customization_local_lrc, customisation + AppR.string.customization_lyrics, CustomizationRoute.LYRICS),
     SettingsEntry(AppR.string.settings_sleep_timer, customisation + AppR.string.customization_playback, MainRoute.SLEEP_TIMER),
     SettingsEntry(AppR.string.settings_equalizer, emptyList(), MainRoute.EQUALIZER),

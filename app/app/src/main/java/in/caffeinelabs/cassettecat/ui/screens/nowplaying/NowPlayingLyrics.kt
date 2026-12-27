@@ -201,16 +201,24 @@ internal fun LyricsView(
     val sourceLines = remember(shown.synced, shown.plain) {
         shown.synced?.takeIf { it.isNotEmpty() }?.map { it.text } ?: shown.plain?.lines().orEmpty()
     }
-    val translation by produceState<LyricsTranslation>(LyricsTranslation.None, preferences.translateLyrics, sourceLines) {
-        value = LyricsTranslation.None
-        if (preferences.translateLyrics && sourceLines.any { it.isNotBlank() }) {
-            value = LyricsTranslation.Working
-            value = LyricsTranslator.translate(sourceLines)
+    val translator = remember { LyricsTranslator(context.applicationContext) }
+    val playerShown = LocalNowPlayingShown.current
+    val translation by produceState<LyricsTranslation>(LyricsTranslation.None, preferences.translateLyrics, sourceLines, playerShown) {
+        if (!preferences.translateLyrics || sourceLines.none { it.isNotBlank() }) {
+            value = LyricsTranslation.None
+        } else if (playerShown) {
+            // Nothing is sent while the player is out of sight.
+            value = translator.cached(sourceLines) ?: run {
+                value = LyricsTranslation.Working
+                // Skipping through songs shouldn't spend characters.
+                delay(800L)
+                translator.translate(sourceLines)
+            }
         }
     }
     // Checked against the source so one song's translation never shows under another's lines.
     val translated = (translation as? LyricsTranslation.Done)?.takeIf { it.source == sourceLines }?.lines
-    val translationCredit = if (translated != null) stringResource(AppR.string.lyrics_translated_by_google) else null
+    val translationCredit = if (translated != null) stringResource(AppR.string.lyrics_translated_by_deepl) else null
     val credits = listOfNotNull(providerCredit, translationCredit).joinToString(" · ")
 
     Box(Modifier.graphicsLayer { alpha = lyricsAlpha.value }) {
@@ -629,6 +637,9 @@ internal fun LyricsView(
         }
         val status = when (translation) {
             LyricsTranslation.Working -> AppR.string.lyrics_translating
+            LyricsTranslation.NoKey -> AppR.string.lyrics_translation_no_key
+            LyricsTranslation.BadKey -> AppR.string.lyrics_translation_bad_key
+            LyricsTranslation.QuotaUsed -> AppR.string.lyrics_translation_quota
             LyricsTranslation.Failed -> AppR.string.lyrics_translation_failed
             else -> null
         }
@@ -637,7 +648,8 @@ internal fun LyricsView(
                 text = stringResource(status),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp)
+                textAlign = TextAlign.Center,
+                modifier = Modifier.align(Alignment.TopCenter).padding(start = 24.dp, top = 8.dp, end = 24.dp)
             )
         }
     }
