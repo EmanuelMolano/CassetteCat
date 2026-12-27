@@ -15,4 +15,11 @@
     <string name="lyrics_translation_no_key">Pon tu clave de DeepSeek en los ajustes de letras</string>
     <string name="lyrics_translation_bad_key">DeepSeek no aceptó tu clave</string>
     <string name="lyrics_translation_no_balance">Se agotó tu saldo de DeepSeek</string>
+    <string name="widget_not_playing">Sin reproducir</string>
+    <string name="lyrics_widget_label">Letra con traducción</string>
+    <string name="lyrics_widget_description">El verso que suena y su traducción</string>
+    <string name="lyrics_widget_idle">Pon una canción para ver aquí su letra</string>
+    <string name="lyrics_widget_searching">Buscando la letra…</string>
+    <string name="lyrics_widget_none">No encontré la letra de esta canción</string>
+    <string name="lyrics_widget_radio">La radio no tiene letra</string>
 </resources>

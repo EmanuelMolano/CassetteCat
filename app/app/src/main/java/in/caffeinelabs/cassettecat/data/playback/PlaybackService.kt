@@ -103,6 +103,7 @@ import `in`.caffeinelabs.cassettecat.data.library.SongMetadataOverridesRepositor
 import `in`.caffeinelabs.cassettecat.data.stats.ListeningStatsRepository
 import `in`.caffeinelabs.cassettecat.data.settings.AppPreferencesRepository
 import `in`.caffeinelabs.cassettecat.ui.widget.CassetteWidgetProvider
+import `in`.caffeinelabs.cassettecat.ui.widget.LyricsWidgetController
 import `in`.caffeinelabs.cassettecat.ui.widget.PlaybackTileService
 import `in`.caffeinelabs.cassettecat.data.streaming.blackoutActive
 import `in`.caffeinelabs.cassettecat.data.streaming.decodeSampledBitmap
@@ -146,6 +147,7 @@ class PlaybackService : MediaLibraryService() {
             "jellyfin:" to JellyfinLibraryRepository(servers, credentials)
         )
     }
+    private var lyricsWidget: LyricsWidgetController? = null
     private var shakeDetector: ShakeDetector? = null
     private var flipDetector: FlipDetector? = null
     private var proximityWaveDetector: ProximityWaveDetector? = null
@@ -315,6 +317,10 @@ class PlaybackService : MediaLibraryService() {
         val navigationPlayer = SequentialNavigationPlayer(player, serviceScope)
         sequentialNavigationPlayer = navigationPlayer
         attachEffects(player.audioSessionId)
+        lyricsWidget = LyricsWidgetController(this, serviceScope, player) { songId ->
+            val library = streamingLibraries.entries.firstOrNull { songId.startsWith(it.key) }?.value
+            runCatching { library?.lyrics(songId) }.getOrNull()
+        }.also { it.start() }
         player.addListener(object : Player.Listener {
             override fun onAudioSessionIdChanged(audioSessionId: Int) = attachEffects(audioSessionId)
         })
@@ -761,6 +767,8 @@ class PlaybackService : MediaLibraryService() {
         SleepTimer.detach()
         listenTracker.finish(System.currentTimeMillis())
         CassetteWidgetProvider.onWidgetsAdded = null
+        lyricsWidget?.stop()
+        lyricsWidget = null
         cancelFlipTimeout()
         shakeDetector?.stop()
         flipDetector?.stop()
@@ -1587,7 +1595,7 @@ private class MediaBitmapLoader(
     }
 }
 
-private suspend fun resolveArtworkBitmap(
+internal suspend fun resolveArtworkBitmap(
     context: Context,
     uri: Uri?,
     artist: String?,

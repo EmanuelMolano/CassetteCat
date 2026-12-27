@@ -176,6 +176,23 @@
                 android:resource="@xml/cassette_widget_info" />
         </receiver>
 
+        <receiver
+            android:name=".ui.widget.LyricsWidgetProvider"
+            android:exported="true"
+            android:label="@string/lyrics_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/lyrics_widget_info" />
+        </receiver>
+
+        <service
+            android:name=".ui.widget.LyricsListService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
     </application>
 
 </manifest>

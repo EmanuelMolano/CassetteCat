@@ -818,7 +818,7 @@ internal fun extractAudioFormat(tracks: Tracks, song: Song?): AudioTrackFormat? 
     return null
 }
 
-private fun extractLyrics(tracks: Tracks): String? {
+internal fun extractLyrics(tracks: Tracks): String? {
     for (group in tracks.groups) {
         for (i in 0 until group.length) {
             val metadata = group.getTrackFormat(i).metadata ?: continue

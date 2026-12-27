@@ -115,7 +115,13 @@ class CassetteWidgetProvider : AppWidgetProvider() {
             prefs.edit { putInt(KEY_ACCENT, color) }
             // Shares the player's lock, so a newer song isn't drawn over.
             synchronized(this) { show(context, current ?: savedState(context)) }
+            LyricsWidgetProvider.redraw(context)
         }
+
+        internal fun savedAccent(context: Context): Int? =
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .takeIf { it.contains(KEY_ACCENT) }
+                ?.getInt(KEY_ACCENT, 0)
 
         fun hasActiveWidgets(context: Context): Boolean = runCatching {
             val appWidgetManager = AppWidgetManager.getInstance(context) ?: return@runCatching false
@@ -238,7 +244,7 @@ class CassetteWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.widget_btn_like, actionIntent(context, WidgetActionReceiver.ACTION_LIKE))
         }
 
-        private fun openAppIntent(context: Context): PendingIntent = PendingIntent.getActivity(
+        internal fun openAppIntent(context: Context): PendingIntent = PendingIntent.getActivity(
             context,
             0,
             Intent(context, MainActivity::class.java).apply {
@@ -248,7 +254,7 @@ class CassetteWidgetProvider : AppWidgetProvider() {
         )
 
         // Play goes as a media button, which can start the player from the background; Media3 only accepts play this way.
-        private fun mediaButtonIntent(context: Context, keyCode: Int): PendingIntent = PendingIntent.getBroadcast(
+        internal fun mediaButtonIntent(context: Context, keyCode: Int): PendingIntent = PendingIntent.getBroadcast(
             context,
             keyCode,
             Intent(Intent.ACTION_MEDIA_BUTTON)
@@ -257,14 +263,14 @@ class CassetteWidgetProvider : AppWidgetProvider() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        private fun actionIntent(context: Context, action: String): PendingIntent = PendingIntent.getBroadcast(
+        internal fun actionIntent(context: Context, action: String): PendingIntent = PendingIntent.getBroadcast(
             context,
             action.hashCode(),
             Intent(context, WidgetActionReceiver::class.java).setAction(action),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        private fun roundedBitmap(source: Bitmap): Bitmap {
+        internal fun roundedBitmap(source: Bitmap): Bitmap {
             val cornerRadius = source.width * 0.08f
             val output = createBitmap(source.width, source.height)
             val canvas = android.graphics.Canvas(output)

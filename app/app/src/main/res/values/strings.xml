@@ -2343,4 +2343,13 @@
     <string name="lyrics_translation_no_key">Add your DeepSeek key in the lyrics settings</string>
     <string name="lyrics_translation_bad_key">DeepSeek didn\'t accept your key</string>
     <string name="lyrics_translation_no_balance">Your DeepSeek balance is used up</string>
+    <string name="lyrics_widget_label">Lyrics with translation</string>
+    <string name="lyrics_widget_description">The line being sung and its translation</string>
+    <string name="lyrics_widget_idle">Play a song to see its lyrics here</string>
+    <string name="lyrics_widget_searching">Looking for lyrics…</string>
+    <string name="lyrics_widget_none">No lyrics found for this song</string>
+    <string name="lyrics_widget_radio">Radio stations have no lyrics</string>
+    <string name="lyrics_widget_sample_line" translatable="false">I keep your name inside the radio</string>
+    <string name="lyrics_widget_sample_translation" translatable="false">Guardo tu nombre dentro de la radio</string>
+    <string name="lyrics_widget_sample_next" translatable="false">and every night it finds me again</string>
 </resources>
