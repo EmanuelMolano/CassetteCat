@@ -92,6 +92,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import `in`.caffeinelabs.cassettecat.ui.theme.IbmPlexMonoFontFamily
 import `in`.caffeinelabs.cassettecat.ui.util.tapScale
+import `in`.caffeinelabs.cassettecat.ui.util.rememberDeleteFromDevice
 import kotlinx.coroutines.launch
 
 internal fun nameMatchRank(name: String, query: String): Int? {
@@ -199,6 +200,7 @@ fun SearchScreen(
     listBottomPadding: Dp = 0.dp
 ) {
     val context = LocalContext.current
+    val deleteFromDevice = rememberDeleteFromDevice(playbackViewModel) { libraryViewModel.refresh() }
     val searchHistoryRepo = remember { SearchHistoryRepository.getInstance(context) }
     val recentQueries by searchHistoryRepo.recentQueries.collectAsStateWithLifecycle(initialValue = emptyList())
     val libraryState by libraryViewModel.uiState.collectAsStateWithLifecycle()
@@ -729,6 +731,9 @@ fun SearchScreen(
                 songForOptions = null
                 songForTagEdit = s
             },
+            onDelete = if (song.source == MusicSource.Local) {
+                { deleteFromDevice(song) }
+            } else null,
             onDismiss = { songForOptions = null }
         )
     }

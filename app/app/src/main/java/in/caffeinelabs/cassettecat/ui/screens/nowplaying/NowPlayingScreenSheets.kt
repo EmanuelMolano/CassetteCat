@@ -32,6 +32,7 @@ import `in`.caffeinelabs.cassettecat.ui.screens.library.OnlineAlbumCoverSearchSh
 import `in`.caffeinelabs.cassettecat.ui.screens.library.PlaylistNameSheet
 import `in`.caffeinelabs.cassettecat.ui.screens.library.SongTagEditorSheet
 import `in`.caffeinelabs.cassettecat.ui.util.openSettings
+import `in`.caffeinelabs.cassettecat.ui.util.rememberDeleteFromDevice
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -80,6 +81,7 @@ internal fun NowPlayingScreenSheetsHost(
     onNavigateToDriveMode: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
+    val deleteFromDevice = rememberDeleteFromDevice(playbackViewModel) {}
     val movingCovers by remember { MovingCovers.all(context) }.collectAsStateWithLifecycle()
     LaunchedEffect(song?.movingCoverKey) { song?.let { MovingCovers.moveOldKey(context, it) } }
     var movingCoverAlbum by rememberSaveable { mutableStateOf<String?>(null) }
@@ -124,6 +126,9 @@ internal fun NowPlayingScreenSheetsHost(
                     pickMovingCover.launch(types)
                 },
                 onRemoveMovingCover = { MovingCovers.remove(context, currentSong.movingCoverKey) },
+                onDelete = if (currentSong.source == MusicSource.Local) {
+                    { deleteFromDevice(currentSong) }
+                } else null,
                 onDismiss = { sheetState.showMenu = false }
             )
         }

@@ -584,6 +584,20 @@ class PlaybackRepository(private val context: Context) {
         return removal
     }
 
+    /** Takes every copy of a deleted song out of the queue, moving on if it was playing. */
+    fun removeDeletedSong(songId: String) {
+        history.removeAll { it.id == songId }
+        originalQueue = originalQueue.filterNot { it.id == songId }
+        val c = controller ?: return
+        for (index in currentQueue.indices.reversed()) {
+            if (currentQueue[index].id != songId) continue
+            // The list here goes first, as the player reports the change right away.
+            currentQueue = currentQueue.toMutableList().apply { removeAt(index) }
+            c.removeMediaItem(index)
+        }
+        updateState()
+    }
+
     fun restoreToUpNext(removal: QueueRemoval) {
         if (removal.queueGeneration != queueGeneration) return
         val c = controller ?: return

@@ -679,6 +679,12 @@ class PlaybackViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun removeDeletedSong(songId: String) {
+        // Undo mustn't bring back a file that is gone.
+        if (_queueRemoval.value?.song?.id == songId) _queueRemoval.value = null
+        repository.removeDeletedSong(songId)
+    }
+
     private val _queueRemoval = MutableStateFlow<QueueRemoval?>(null)
     val queueRemoval: StateFlow<QueueRemoval?> = _queueRemoval.asStateFlow()
     private var queueUndoExpiry: Job? = null

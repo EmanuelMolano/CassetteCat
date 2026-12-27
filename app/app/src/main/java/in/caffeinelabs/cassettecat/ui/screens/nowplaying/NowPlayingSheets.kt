@@ -156,6 +156,7 @@ internal fun NowPlayingActionsSheet(
     hasMovingCover: Boolean = false,
     onPickMovingCover: () -> Unit = {},
     onRemoveMovingCover: () -> Unit = {},
+    onDelete: (() -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     val btDevice = rememberConnectedBluetoothDevice()
@@ -395,6 +396,17 @@ internal fun NowPlayingActionsSheet(
                     subtitle = if (hasMovingCover) null else stringResource(AppR.string.now_playing_moving_cover_description),
                     onClick = {
                         if (hasMovingCover) onRemoveMovingCover() else onPickMovingCover()
+                        onDismiss()
+                    }
+                )
+            }
+            if (onDelete != null) {
+                SongActionRow(
+                    iconRes = R.drawable.lucide_ic_trash_2,
+                    label = stringResource(AppR.string.library_delete_from_device),
+                    subtitle = stringResource(AppR.string.library_delete_from_device_description),
+                    onClick = {
+                        onDelete()
                         onDismiss()
                     }
                 )

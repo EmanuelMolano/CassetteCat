@@ -85,6 +85,7 @@ import `in`.caffeinelabs.cassettecat.ui.components.PressDepthIconButton
 import `in`.caffeinelabs.cassettecat.ui.playback.PlaybackViewModel
 import `in`.caffeinelabs.cassettecat.ui.util.shareSongs
 import `in`.caffeinelabs.cassettecat.ui.util.tapScale
+import `in`.caffeinelabs.cassettecat.ui.util.rememberDeleteFromDevice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -118,6 +119,7 @@ fun LibraryScreen(
     val loadedState = uiState as? LibraryUiState.Loaded
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val deleteFromDevice = rememberDeleteFromDevice(playbackViewModel) { viewModel.refresh() }
     val appPreferencesRepository = remember { `in`.caffeinelabs.cassettecat.data.settings.AppPreferencesRepository(context) }
     val nullablePreferences: Flow<`in`.caffeinelabs.cassettecat.data.settings.AppPreferences?> = remember(appPreferencesRepository) {
         appPreferencesRepository.preferences.map { it }
@@ -943,6 +945,9 @@ fun LibraryScreen(
                 songForMenu = null
                 songForTagEdit = s
             },
+            onDelete = if (song.source == MusicSource.Local) {
+                { deleteFromDevice(song) }
+            } else null,
             onDismiss = { songForMenu = null }
         )
     }

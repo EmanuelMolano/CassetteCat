@@ -87,6 +87,7 @@ import `in`.caffeinelabs.cassettecat.ui.screens.nowplaying.FullOpenBottomSheet
 import `in`.caffeinelabs.cassettecat.ui.theme.IbmPlexMonoFontFamily
 import `in`.caffeinelabs.cassettecat.ui.util.hapticClick
 import `in`.caffeinelabs.cassettecat.ui.util.tapScale
+import `in`.caffeinelabs.cassettecat.ui.util.rememberDeleteFromDevice
 
 private enum class PlaylistSortOrder(override val labelRes: Int, override val kind: SortKind) : SortOption {
     PLAYLIST_ORDER(AppR.string.library_sort_playlist_order, SortKind.TEXT),
@@ -120,6 +121,7 @@ fun PlaylistDetailScreen(
     listBottomPadding: Dp = 0.dp
 ) {
     val context = LocalContext.current
+    val deleteFromDevice = rememberDeleteFromDevice(playbackViewModel) { libraryViewModel.refresh() }
     val desktop = remember { DesktopRemoteRepository.getInstance(context) }
     val desktopState by desktop.state.collectAsStateWithLifecycle()
     val downloadRepository = remember { SongDownloadRepository.getInstance(context) }
@@ -426,6 +428,9 @@ fun PlaylistDetailScreen(
                     playlistViewModel.removeSong(playlist.id, song.id, copyForOptions)
                     songForOptions = null
                 }
+            } else null,
+            onDelete = if (song.source == MusicSource.Local) {
+                { deleteFromDevice(song) }
             } else null,
             onDismiss = { songForOptions = null }
         )

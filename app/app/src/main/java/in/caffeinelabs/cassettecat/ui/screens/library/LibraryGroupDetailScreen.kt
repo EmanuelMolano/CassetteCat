@@ -33,8 +33,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import `in`.caffeinelabs.cassettecat.ui.components.AppDialog
-import `in`.caffeinelabs.cassettecat.ui.components.PillStyle
 import `in`.caffeinelabs.cassettecat.ui.screens.nowplaying.FullOpenBottomSheet
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -94,7 +92,7 @@ import `in`.caffeinelabs.cassettecat.ui.components.AlbumArt
 import `in`.caffeinelabs.cassettecat.ui.components.DownloadStatusIcon
 import `in`.caffeinelabs.cassettecat.ui.playback.PlaybackViewModel
 import `in`.caffeinelabs.cassettecat.ui.theme.IbmPlexMonoFontFamily
-import `in`.caffeinelabs.cassettecat.ui.util.rememberSongDeleter
+import `in`.caffeinelabs.cassettecat.ui.util.rememberDeleteFromDevice
 import `in`.caffeinelabs.cassettecat.ui.util.shareSongs
 import `in`.caffeinelabs.cassettecat.ui.util.tapScale
 import `in`.caffeinelabs.cassettecat.ui.components.chooseArtistPhoto
@@ -786,8 +784,6 @@ fun FolderDetailScreen(
             }
         }
     }
-    val deleteSong = rememberSongDeleter { libraryViewModel.refresh() }
-
     LibraryGroupDetailScreen(
         title = folderName,
         subtitle = pluralStringResource(AppR.plurals.library_songs, songs.size, songs.size),
@@ -813,8 +809,7 @@ fun FolderDetailScreen(
         onRefresh = { libraryViewModel.refresh() },
         isRefreshing = isRefreshing,
         modifier = modifier,
-        listBottomPadding = listBottomPadding,
-        onDeleteSong = deleteSong
+        listBottomPadding = listBottomPadding
     )
 }
 
@@ -840,7 +835,6 @@ private fun LibraryGroupDetailScreen(
     wikipediaAlbumArtist: String? = null,
     playlistViewModel: PlaylistViewModel? = null,
     listBottomPadding: Dp = 0.dp,
-    onDeleteSong: ((Song) -> Unit)? = null,
     onUpdateSong: ((Song) -> Unit)? = null,
     onRefresh: () -> Unit = {},
     isRefreshing: Boolean = false,
@@ -849,6 +843,7 @@ private fun LibraryGroupDetailScreen(
     onNavigateToAlbum: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val deleteFromDevice = rememberDeleteFromDevice(playbackViewModel) { onRefresh() }
     val downloadRepository = remember { SongDownloadRepository.getInstance(context) }
     val playlists = playlistViewModel?.playlists?.collectAsStateWithLifecycle()?.value.orEmpty()
     val loader = remember { WikipediaInfoLoader() }
@@ -859,7 +854,6 @@ private fun LibraryGroupDetailScreen(
     var songForOptions by remember { mutableStateOf<Song?>(null) }
     var songForTagEdit by remember { mutableStateOf<Song?>(null) }
     var coverSearchSong by remember { mutableStateOf<Song?>(null) }
-    var songPendingDelete by remember { mutableStateOf<Song?>(null) }
     val playbackState by playbackViewModel.playbackState.collectAsStateWithLifecycle()
 
     var songFilter by remember { mutableStateOf(SongFilter.ALL) }
@@ -1112,8 +1106,8 @@ private fun LibraryGroupDetailScreen(
                         }
                     }
                 } else null,
-                onDelete = if (onDeleteSong != null && song.source == MusicSource.Local) {
-                    { songPendingDelete = song; songForOptions = null }
+                onDelete = if (song.source == MusicSource.Local) {
+                    { deleteFromDevice(song) }
                 } else null,
                 onEditTags = {
                     val s = song
@@ -1158,20 +1152,6 @@ private fun LibraryGroupDetailScreen(
                 initialArtist = targetSong.artist,
                 albumId = targetSong.albumId,
                 onDismiss = { coverSearchSong = null }
-            )
-        }
-        songPendingDelete?.let { song ->
-            AppDialog(
-                title = stringResource(AppR.string.library_delete_song_title, song.title),
-                message = stringResource(AppR.string.library_delete_song_message),
-                onDismiss = { songPendingDelete = null },
-                dismissLabel = stringResource(AppR.string.action_cancel),
-                confirmLabel = stringResource(AppR.string.action_delete),
-                confirmStyle = PillStyle.DESTRUCTIVE,
-                onConfirm = {
-                    onDeleteSong?.invoke(song)
-                    songPendingDelete = null
-                }
             )
         }
     }
