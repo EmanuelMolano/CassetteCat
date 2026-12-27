@@ -40,7 +40,7 @@ internal class LyricsTranslator(context: Context) {
     private val serializer = ListSerializer(String.serializer().nullable)
 
     suspend fun cached(source: List<String>): LyricsTranslation? = withContext(Dispatchers.IO) {
-        runCatching { Json.decodeFromString(serializer, file(source, language()).readText()) }
+        runCatching { Json.decodeFromString(serializer, file(source, Locale.getDefault()).readText()) }
             .getOrNull()
             ?.takeIf { it.size == source.size }
             ?.let { result(source, it) }
@@ -48,19 +48,19 @@ internal class LyricsTranslator(context: Context) {
 
     suspend fun translate(source: List<String>): LyricsTranslation {
         val key = withContext(Dispatchers.IO) { credentials.getDeepSeekKey() } ?: return LyricsTranslation.NoKey
-        val language = language()
-        val file = file(source, language)
+        val locale = Locale.getDefault()
+        val file = file(source, locale)
         // A request already paid for carries on if the lyrics are closed, and is joined rather than sent again.
         val job = pending.getOrPut(file.name) {
-            scope.async(start = CoroutineStart.LAZY) { fetch(source, language, key, file) }
+            scope.async(start = CoroutineStart.LAZY) { fetch(source, locale, key, file) }
         }
         job.invokeOnCompletion { pending.remove(file.name, job) }
         return job.await()
     }
 
-    private suspend fun fetch(source: List<String>, language: String, key: String, file: File): LyricsTranslation =
+    private suspend fun fetch(source: List<String>, locale: Locale, key: String, file: File): LyricsTranslation =
         try {
-            val lines = DeepSeekClient(http, key).translate(source, language)
+            val lines = DeepSeekClient(http, key).translate(source, locale)
             runCatching {
                 folder.mkdirs()
                 file.writeText(Json.encodeToString(serializer, lines))
@@ -81,10 +81,8 @@ internal class LyricsTranslator(context: Context) {
     private fun result(source: List<String>, lines: List<String?>): LyricsTranslation =
         if (lines.all { it == null }) LyricsTranslation.None else LyricsTranslation.Done(source, lines)
 
-    // Such as "Spanish (Colombia)".
-    private fun language() = Locale.getDefault().getDisplayName(Locale.ENGLISH)
-
-    private fun file(source: List<String>, language: String): File {
+    private fun file(source: List<String>, locale: Locale): File {
+        val language = locale.getDisplayName(Locale.ENGLISH)
         val bytes = MessageDigest.getInstance("SHA-256")
             .digest((language + "\n" + source.joinToString("\n")).toByteArray())
         return File(folder, bytes.joinToString("") { "%02x".format(it) })
