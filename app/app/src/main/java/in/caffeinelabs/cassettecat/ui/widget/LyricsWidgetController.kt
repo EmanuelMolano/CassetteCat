@@ -94,10 +94,12 @@ internal class LyricsWidgetController(
         )
         player.addListener(this)
         LyricsWidgetProvider.onWidgetsAdded = { refresh() }
+        LyricsWidgetProvider.onLyricsChosen = ::reload
     }
 
     fun stop() {
         LyricsWidgetProvider.onWidgetsAdded = null
+        LyricsWidgetProvider.onLyricsChosen = null
         player.removeListener(this)
         runCatching { context.unregisterReceiver(screen) }
         loadJob?.cancel()
@@ -142,6 +144,14 @@ internal class LyricsWidgetController(
         // Nothing is looked up or paid for while the screen is off.
         if (item != null && power.isInteractive) load(item)
         draw()
+    }
+
+    // The listener picked or timed other lyrics, maybe for the song that is playing.
+    private fun reload() {
+        loadJob?.cancel()
+        loadJob = null
+        forget()
+        refresh()
     }
 
     private fun forget() {

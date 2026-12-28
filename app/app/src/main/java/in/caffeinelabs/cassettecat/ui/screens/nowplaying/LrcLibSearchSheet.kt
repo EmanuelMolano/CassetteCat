@@ -1,6 +1,7 @@
 package `in`.caffeinelabs.cassettecat.ui.screens.nowplaying
 
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,6 +31,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
@@ -60,10 +62,14 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.R
 import `in`.caffeinelabs.cassettecat.R as AppR
+import `in`.caffeinelabs.cassettecat.data.library.MusicSource
 import `in`.caffeinelabs.cassettecat.data.library.Song
+import `in`.caffeinelabs.cassettecat.data.playback.ListeningRoomRole
 import `in`.caffeinelabs.cassettecat.data.playback.LrcLibClient
 import `in`.caffeinelabs.cassettecat.data.playback.LrcLibSearchResultItem
+import `in`.caffeinelabs.cassettecat.data.playback.lrcText
 import `in`.caffeinelabs.cassettecat.data.playback.parseLrc
+import `in`.caffeinelabs.cassettecat.data.playback.tapSyncLines
 import `in`.caffeinelabs.cassettecat.data.settings.ExternalService
 import `in`.caffeinelabs.cassettecat.data.settings.ServiceSettingsRepository
 import `in`.caffeinelabs.cassettecat.data.streaming.blackoutActive
@@ -81,6 +87,9 @@ private val SONG_TITLE_CLEANUP_REGEX = Regex(
     """\s*[\(\[\{](?:feat\.?|ft\.?|remaster(?:ed)?|bonus|explicit|version|deluxe|edit|live|mono|stereo|single|duet|soundtrack|ost|audio|video|official).*?[\)\]\}]""",
     RegexOption.IGNORE_CASE
 )
+
+// The test starts a moment before the first verse, to hear it come in.
+private const val PREVIEW_LEAD_MS = 2_000L
 
 private fun cleanSearchTitle(title: String): String {
     val cleaned = title.replace(SONG_TITLE_CLEANUP_REGEX, "").trim()
@@ -144,6 +153,14 @@ internal fun LrcLibSearchSheet(
     var customLyricsText by remember { mutableStateOf("") }
     var contributeToLrcLib by remember { mutableStateOf(false) }
     var isPublishing by remember { mutableStateOf(false) }
+    var showTapSync by remember { mutableStateOf(false) }
+    var testingSync by remember { mutableStateOf(false) }
+    val playback by playbackViewModel.playbackState.collectAsStateWithLifecycle()
+    val controlledDesktop by playbackViewModel.controlledDesktop.collectAsStateWithLifecycle()
+    val listeningRoom by playbackViewModel.listeningRoom.collectAsStateWithLifecycle()
+    val canSeek = controlledDesktop == null && listeningRoom.role != ListeningRoomRole.GUEST
+    val timedLines = remember(customLyricsText) { parseLrc(customLyricsText) }
+    val versesToMark = remember(customLyricsText) { tapSyncLines(customLyricsText) }
     val services = remember { ServiceSettingsRepository(context).settings }
     val lrcLibEnabled = services.collectAsStateWithLifecycle(null).value?.isEnabled(ExternalService.LRCLIB)
 
@@ -181,6 +198,33 @@ internal fun LrcLibSearchSheet(
 
     LaunchedEffect(song.id) {
         executeSearch()
+    }
+
+    LaunchedEffect(showCustomLyricsEditor) {
+        if (!showCustomLyricsEditor) {
+            testingSync = false
+        } else if (customLyricsText.isEmpty() && playbackViewModel.lyricsSongId.value == song.id) {
+            customLyricsText = playbackViewModel.syncedLyrics.value?.takeIf { it.isNotEmpty() }?.let(::lrcText)
+                ?: playbackViewModel.fallbackLyrics.value.orEmpty()
+        }
+    }
+
+    // The test only makes sense over its own song.
+    LaunchedEffect(playback.currentSong?.id) {
+        if (playback.currentSong?.id != song.id) testingSync = false
+    }
+
+    if (showTapSync) {
+        TapSyncDialog(
+            song = song,
+            lines = versesToMark,
+            playbackViewModel = playbackViewModel,
+            onFinished = {
+                customLyricsText = it
+                showTapSync = false
+            },
+            onCancel = { showTapSync = false }
+        )
     }
 
     FullOpenBottomSheet(onDismiss = onDismiss) {
@@ -230,34 +274,118 @@ internal fun LrcLibSearchSheet(
 
                 Spacer(Modifier.height(14.dp))
 
-                OutlinedTextField(
-                    value = customLyricsText,
-                    onValueChange = { customLyricsText = it },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 180.dp, max = 280.dp),
-                    placeholder = {
-                        Text(
-                            stringResource(AppR.string.lrclib_editor_placeholder),
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = IbmPlexMonoFontFamily,
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                            )
-                        )
-                    },
-                    shape = RoundedCornerShape(16.dp),
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = IbmPlexMonoFontFamily,
-                        fontSize = 13.sp
-                    ),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MaterialTheme.colorScheme.tertiary,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest
+                if (testingSync) {
+                    TapSyncPreview(
+                        lines = timedLines,
+                        playbackViewModel = playbackViewModel,
+                        modifier = Modifier.fillMaxWidth().height(280.dp)
                     )
-                )
+                } else {
+                    OutlinedTextField(
+                        value = customLyricsText,
+                        onValueChange = { customLyricsText = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 180.dp, max = 280.dp),
+                        placeholder = {
+                            Text(
+                                stringResource(AppR.string.lrclib_editor_placeholder),
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontFamily = IbmPlexMonoFontFamily,
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                                )
+                            )
+                        },
+                        shape = RoundedCornerShape(16.dp),
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily = IbmPlexMonoFontFamily,
+                            fontSize = 13.sp
+                        ),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MaterialTheme.colorScheme.tertiary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest
+                        )
+                    )
+                }
+
+                if (customLyricsText.isNotEmpty() && !testingSync) {
+                    TextButton(
+                        onClick = { customLyricsText = "" },
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Text(
+                            stringResource(AppR.string.tap_sync_clear),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 12.sp
+                        )
+                    }
+                } else {
+                    Spacer(Modifier.height(10.dp))
+                }
+
+                // A live radio has no place to go back to.
+                if (song.source != MusicSource.Radio) {
+                    if (timedLines.isEmpty()) {
+                        OutlinedButton(
+                            onClick = {
+                                keyboardController?.hide()
+                                showTapSync = true
+                            },
+                            enabled = canSeek && versesToMark.isNotEmpty(),
+                            modifier = Modifier.fillMaxWidth().height(52.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.tertiary),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
+                        ) {
+                            Text(stringResource(AppR.string.tap_sync_button), fontWeight = FontWeight.SemiBold)
+                        }
+                    } else {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            OutlinedButton(
+                                onClick = {
+                                    keyboardController?.hide()
+                                    if (testingSync) {
+                                        playbackViewModel.pause()
+                                    } else {
+                                        val from = timedLines.first().timestampMs - PREVIEW_LEAD_MS
+                                        playbackViewModel.playSongFrom(song, from.coerceAtLeast(0L))
+                                    }
+                                    testingSync = !testingSync
+                                },
+                                enabled = canSeek,
+                                modifier = Modifier.weight(1f).height(52.dp),
+                                shape = RoundedCornerShape(16.dp),
+                                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.tertiary),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
+                            ) {
+                                Text(stringResource(if (testingSync) AppR.string.tap_sync_stop else AppR.string.tap_sync_test))
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    keyboardController?.hide()
+                                    testingSync = false
+                                    showTapSync = true
+                                },
+                                enabled = canSeek,
+                                modifier = Modifier.weight(1f).height(52.dp),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
+                            ) {
+                                Text(stringResource(AppR.string.tap_sync_again))
+                            }
+                        }
+                    }
+                    if (!canSeek) {
+                        Text(
+                            stringResource(AppR.string.tap_sync_unavailable),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
 
                 Spacer(Modifier.height(14.dp))
 

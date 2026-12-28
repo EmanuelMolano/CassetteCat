@@ -2352,4 +2352,25 @@
     <string name="lyrics_widget_sample_line" translatable="false">I keep your name inside the radio</string>
     <string name="lyrics_widget_sample_translation" translatable="false">Guardo tu nombre dentro de la radio</string>
     <string name="lyrics_widget_sample_next" translatable="false">and every night it finds me again</string>
+    <string name="tap_sync_button">Sync by tapping</string>
+    <string name="tap_sync_unavailable">Not available while controlling another device or following a room</string>
+    <string name="tap_sync_next">NEXT: tap when you hear it</string>
+    <string name="tap_sync_mark">Mark verse</string>
+    <string name="tap_sync_progress">%1$d of %2$d verses</string>
+    <string name="tap_sync_undo">Undo</string>
+    <string name="tap_sync_pause">Pause</string>
+    <string name="tap_sync_resume">Resume</string>
+    <string name="tap_sync_back">Back 5 s</string>
+    <string name="tap_sync_other_song">Another song is playing.</string>
+    <string name="tap_sync_restart">Start over</string>
+    <string name="tap_sync_ended">The song ended with verses left to mark.</string>
+    <string name="tap_sync_keep">Use the marked ones</string>
+    <string name="tap_sync_leave_title">Leave without finishing?</string>
+    <string name="tap_sync_leave_message">The verses you marked will be lost.</string>
+    <string name="tap_sync_leave">Leave</string>
+    <string name="tap_sync_stay">Keep marking</string>
+    <string name="tap_sync_test">Test</string>
+    <string name="tap_sync_stop">Stop test</string>
+    <string name="tap_sync_again">Mark again</string>
+    <string name="tap_sync_clear">Clear text</string>
 </resources>

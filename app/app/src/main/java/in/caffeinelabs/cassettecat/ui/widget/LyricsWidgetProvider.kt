@@ -50,6 +50,7 @@ class LyricsWidgetProvider : AppWidgetProvider() {
             private set
 
         @Volatile var onWidgetsAdded: (() -> Unit)? = null
+        @Volatile var onLyricsChosen: (() -> Unit)? = null
 
         private val TRANSLATION_COLOR = 0xFFF29C92.toInt()
 

@@ -22,4 +22,25 @@
     <string name="lyrics_widget_searching">Buscando la letra…</string>
     <string name="lyrics_widget_none">No encontré la letra de esta canción</string>
     <string name="lyrics_widget_radio">La radio no tiene letra</string>
+    <string name="tap_sync_button">Sincronizar con toques</string>
+    <string name="tap_sync_unavailable">No disponible mientras controlas otro dispositivo o sigues una sala</string>
+    <string name="tap_sync_next">SIGUE: toca cuando empiece a sonar</string>
+    <string name="tap_sync_mark">Marcar verso</string>
+    <string name="tap_sync_progress">%1$d de %2$d versos</string>
+    <string name="tap_sync_undo">Deshacer</string>
+    <string name="tap_sync_pause">Pausa</string>
+    <string name="tap_sync_resume">Seguir</string>
+    <string name="tap_sync_back">Atrás 5 s</string>
+    <string name="tap_sync_other_song">Está sonando otra canción.</string>
+    <string name="tap_sync_restart">Volver a empezar</string>
+    <string name="tap_sync_ended">La canción terminó y faltan versos por marcar.</string>
+    <string name="tap_sync_keep">Usar los marcados</string>
+    <string name="tap_sync_leave_title">¿Salir sin terminar?</string>
+    <string name="tap_sync_leave_message">Se perderán los versos que marcaste.</string>
+    <string name="tap_sync_leave">Salir</string>
+    <string name="tap_sync_stay">Seguir marcando</string>
+    <string name="tap_sync_test">Probar</string>
+    <string name="tap_sync_stop">Dejar de probar</string>
+    <string name="tap_sync_again">Volver a marcar</string>
+    <string name="tap_sync_clear">Borrar texto</string>
 </resources>

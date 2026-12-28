@@ -60,6 +60,7 @@ import `in`.caffeinelabs.cassettecat.data.streaming.StreamingServerRepository
 import `in`.caffeinelabs.cassettecat.data.streaming.savingLike
 import `in`.caffeinelabs.cassettecat.data.streaming.jellyfin.JellyfinLibraryRepository
 import `in`.caffeinelabs.cassettecat.data.streaming.subsonic.SubsonicLibraryRepository
+import `in`.caffeinelabs.cassettecat.ui.widget.LyricsWidgetProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -712,6 +713,9 @@ class PlaybackViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // The ticker is up to 250 ms behind, too coarse for timing a verse by hand.
+    fun exactPositionMs(): Long = repository.currentPositionMs()
+
     fun setRoomSoundOffset(offsetMs: Int) {
         viewModelScope.launch { appPreferencesRepository.setRoomSoundOffsetMs(offsetMs) }
     }
@@ -1012,6 +1016,7 @@ class PlaybackViewModel(app: Application) : AndroidViewModel(app) {
         }
         viewModelScope.launch(Dispatchers.IO) {
             lrcLibClient.saveLyricsToCache(song.artist, song.title, song.album, synced?.let(::lrcText), plain, provider)
+            withContext(Dispatchers.Main) { LyricsWidgetProvider.onLyricsChosen?.invoke() }
         }
     }
 
